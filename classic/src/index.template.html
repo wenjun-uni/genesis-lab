@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GENESIS — Planetary Intelligence &amp; Civilization Simulation (2026–2100)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --bg-void: #03050a;
+      --panel-bg: rgba(8, 12, 22, 0.78);
+      --panel-border: rgba(148, 163, 184, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(30, 41, 59, 0.9);
+      height: 4px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="select-none">
+  <!-- Full-Bleed 3D Digital Earth Viewport -->
+  <div id="globe-viewport" class="fixed inset-0 z-0"></div>
+
+  <!-- Floating Hover Tooltip -->
+  <div id="globe-tooltip" class="hidden fixed z-40 pointer-events-none glass-panel rounded-lg px-3 py-2 max-w-[220px]"></div>
+
+  <!-- Toast Notification -->
+  <div id="genesis-toast" style="opacity:0;pointer-events:none;"></div>
+
+  <!-- Top Command Bar -->
+  <header class="fixed top-0 left-0 right-0 z-30 h-13 px-3 md:px-5 py-2 flex items-center justify-between gap-2 bg-gradient-to-b from-[#03050a]/95 via-[#03050a]/75 to-transparent">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="btn-toggle-left" type="button" aria-label="Toggle planetary telemetry rail" class="p-1.5 rounded-lg glass-panel text-slate-300 hover:text-sky-300 transition">
+        <i data-lucide="panel-left" class="w-4 h-4"></i>
+      </button>
+      <div class="flex items-center gap-2">
+        <div class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_12px_#38bdf8]"></div>
+        <span class="font-semibold tracking-[0.22em] text-xs md:text-sm text-white">GENESIS</span>
+        <span class="hidden sm:inline text-[10px] font-mono text-slate-400 tracking-wider uppercase">Planetary Intelligence</span>
+      </div>
+      <span id="data-status-pill" class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono tracking-wider border bg-emerald-500/10 border-emerald-400/30 text-emerald-300">2026 BASELINE</span>
+    </div>
+
+    <div class="flex items-center gap-1.5 md:gap-2">
+      <label for="scenario-select" class="sr-only">Simulation Scenario</label>
+      <select id="scenario-select" class="glass-panel rounded-lg px-2.5 py-1.5 text-xs text-slate-100 bg-slate-950/90 focus:outline-none focus:border-sky-400/60 max-w-[165px] md:max-w-[230px]"></select>
+
+      <button id="btn-compare-toggle" type="button" class="glass-panel px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:text-sky-200 hover:border-sky-400/50 transition flex items-center gap-1.5">
+        <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Compare</span>
+      </button>
+
+      <button id="btn-open-save" type="button" title="Save & Restore States" class="glass-panel p-1.5 md:px-2.5 md:py-1.5 rounded-lg text-xs text-slate-200 hover:text-sky-200 transition flex items-center gap-1.5">
+        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+        <span class="hidden lg:inline">States</span>
+      </button>
+
+      <button id="btn-open-methodology" type="button" title="Methodology & Data Sources" class="glass-panel p-1.5 md:px-2.5 md:py-1.5 rounded-lg text-xs text-slate-200 hover:text-sky-200 transition flex items-center gap-1.5">
+        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+        <span class="hidden lg:inline">Sources</span>
+      </button>
+
+      <button id="btn-reset-camera" type="button" title="Reset Camera (R)" class="glass-panel p-1.5 rounded-lg text-slate-300 hover:text-sky-300 transition">
+        <i data-lucide="compass" class="w-4 h-4"></i>
+      </button>
+
+      <button id="btn-toggle-right" type="button" aria-label="Toggle country intelligence drawer" class="p-1.5 rounded-lg glass-panel text-slate-300 hover:text-sky-300 transition">
+        <i data-lucide="globe-2" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Planetary Intelligence Rail -->
+  <aside id="left-rail" class="fixed top-14 bottom-24 left-3 z-20 w-[calc(100vw-1.5rem)] sm:w-[340px] glass-panel rounded-2xl flex flex-col overflow-hidden">
+    <!-- Tab Switcher -->
+    <div class="p-2 border-b border-slate-800/80 flex gap-1 bg-slate-950/40">
+      <button id="tab-btn-telemetry" type="button" class="flex-1 py-1.5 text-[11px] font-medium rounded-md">Telemetry</button>
+      <button id="tab-btn-policy" type="button" class="flex-1 py-1.5 text-[11px] font-medium rounded-md">Policy Lab</button>
+      <button id="tab-btn-layers" type="button" class="flex-1 py-1.5 text-[11px] font-medium rounded-md">Globe Layers</button>
+    </div>
+
+    <!-- Pane 1: Telemetry & Multi-Scenario Charts -->
+    <div id="pane-telemetry" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3">
+      <p id="scenario-desc" class="text-[11px] leading-relaxed text-slate-400"></p>
+
+      <!-- 4 Hero KPIs -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="p-2.5 rounded-xl bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Population</div>
+          <div id="kpi-pop" class="text-lg font-semibold font-mono text-white tabular-nums">8.26B</div>
+          <div id="kpi-pop-delta" class="text-[10px] font-mono text-slate-400">+0.0B vs 2026</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Global GDP</div>
+          <div id="kpi-gdp" class="text-lg font-semibold font-mono text-emerald-300 tabular-nums">$128T</div>
+          <div id="kpi-gdp-delta" class="text-[10px] font-mono text-slate-400">+$0.0T vs 2026</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Warming</div>
+          <div id="kpi-warming" class="text-lg font-semibold font-mono text-emerald-300 tabular-nums">+1.48°C</div>
+          <div id="kpi-warming-delta" class="text-[10px] font-mono text-slate-400">+0.0°C vs 2026</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Atmos CO₂</div>
+          <div id="kpi-co2" class="text-lg font-semibold font-mono text-sky-300 tabular-nums">426.7 ppm</div>
+          <div id="kpi-co2-delta" class="text-[10px] font-mono text-slate-400">+0.0 ppm vs 2026</div>
+        </div>
+      </div>
+
+      <!-- Interactive Planetary Trend / Comparison Chart -->
+      <div class="p-2.5 rounded-xl bg-slate-900/65 border border-slate-800/90">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[10px] uppercase tracking-wider text-slate-400">2026–2100 Trajectory</span>
+          <select id="global-metric-select" class="bg-slate-950 border border-slate-700/80 rounded px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none">
+            <option value="warmingC">Warming (°C)</option>
+            <option value="gdpT">Global GDP ($T)</option>
+            <option value="populationB">Population (B)</option>
+            <option value="co2Ppm">CO₂ (ppm)</option>
+            <option value="renewableShare">Renewables (%)</option>
+            <option value="aiIndex">AI Capability</option>
+            <option value="migrationM">Migration (M/yr)</option>
+            <option value="foodWaterIndex">Food &amp; Water</option>
+          </select>
+        </div>
+        <div class="relative h-44">
+          <canvas id="global-trend-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- 11-Variable Interconnected Civilization Matrix -->
+      <div class="p-2.5 rounded-xl bg-slate-900/65 border border-slate-800/90">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Coupled Civilization Systems</div>
+        <div id="civilization-matrix" class="space-y-1"></div>
+      </div>
+    </div>
+
+    <!-- Pane 2: Policy & Simulation Parameters -->
+    <div id="pane-policy" class="hidden flex-1 overflow-y-auto custom-scroll p-3 space-y-3">
+      <div class="text-[11px] text-slate-400 leading-relaxed">
+        Adjust systemic drivers below. All 15 planetary variables and 16 national trajectories recompute deterministically in real time.
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">AI &amp; Compute Investment</span><span id="val-aiInvestment" class="font-mono text-purple-300">1.00×</span></div>
+          <input id="param-aiInvestment" type="range" min="0.2" max="2.5" step="0.05" value="1.0" class="w-full" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">Clean Energy Policy</span><span id="val-cleanEnergyPolicy" class="font-mono text-emerald-300">1.00×</span></div>
+          <input id="param-cleanEnergyPolicy" type="range" min="0.2" max="2.5" step="0.05" value="1.0" class="w-full" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">Carbon Tax &amp; Capture</span><span id="val-carbonTaxStrength" class="font-mono text-sky-300">0.75×</span></div>
+          <input id="param-carbonTaxStrength" type="range" min="0.0" max="2.5" step="0.05" value="0.75" class="w-full" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">International Trade Openness</span><span id="val-tradeOpenness" class="font-mono text-cyan-300">1.00×</span></div>
+          <input id="param-tradeOpenness" type="range" min="0.2" max="2.0" step="0.05" value="1.0" class="w-full" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">Education &amp; Health Funding</span><span id="val-humanCapitalFunding" class="font-mono text-teal-300">1.00×</span></div>
+          <input id="param-humanCapitalFunding" type="range" min="0.3" max="2.2" step="0.05" value="1.0" class="w-full" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">Climate Sensitivity</span><span id="val-climateSensitivity" class="font-mono text-amber-300">1.00×</span></div>
+          <input id="param-climateSensitivity" type="range" min="0.6" max="1.8" step="0.05" value="1.0" class="w-full" />
+        </div>
+        <div class="pt-1 border-t border-slate-800/80">
+          <label for="param-seed" class="block text-[11px] text-slate-400 mb-1">Deterministic PRNG Seed</label>
+          <input id="param-seed" type="number" min="1" max="2147483647" value="202601" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700/80 text-xs font-mono text-slate-100" />
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-800/80 space-y-2">
+        <input id="custom-scenario-name" type="text" placeholder="Name custom scenario..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700/80 text-xs text-slate-100 placeholder-slate-500" />
+        <div class="flex gap-2">
+          <button id="btn-save-custom-scenario" type="button" class="flex-1 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-medium hover:bg-sky-500/30 transition">Save Scenario</button>
+          <button id="btn-reset-params" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300 text-xs hover:text-white transition">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pane 3: Globe Visual Layers & Data Lens -->
+    <div id="pane-layers" class="hidden flex-1 overflow-y-auto custom-scroll p-3 space-y-4">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Planetary Data Lens</div>
+        <div id="lens-selector" class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-lens="natural" class="px-2.5 py-1.5 rounded-md text-[11px] font-medium border bg-sky-500/20 border-sky-400/60 text-sky-200">Natural Earth</button>
+          <button type="button" data-lens="carbon" class="px-2.5 py-1.5 rounded-md text-[11px] font-medium border bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200">Carbon Intensity</button>
+          <button type="button" data-lens="gdp" class="px-2.5 py-1.5 rounded-md text-[11px] font-medium border bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200">GDP Density</button>
+          <button type="button" data-lens="risk" class="px-2.5 py-1.5 rounded-md text-[11px] font-medium border bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200">Climate Risk</button>
+          <button type="button" data-lens="ai" class="col-span-2 px-2.5 py-1.5 rounded-md text-[11px] font-medium border bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200">AI &amp; Frontier Tech</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">3D Environment Layers</div>
+        <div class="space-y-2 text-xs text-slate-300">
+          <label class="flex items-center justify-between cursor-pointer"><span>Volumetric Clouds</span><input id="layer-clouds" type="checkbox" checked class="accent-sky-400" /></label>
+          <label class="flex items-center justify-between cursor-pointer"><span>Atmospheric Scattering</span><input id="layer-atmosphere" type="checkbox" checked class="accent-sky-400" /></label>
+          <label class="flex items-center justify-between cursor-pointer"><span>Glowing City Night Lights</span><input id="layer-cityLights" type="checkbox" checked class="accent-sky-400" /></label>
+          <label class="flex items-center justify-between cursor-pointer"><span>Global Trade Corridors</span><input id="layer-tradeArcs" type="checkbox" checked class="accent-sky-400" /></label>
+          <label class="flex items-center justify-between cursor-pointer"><span>Satellite Constellations</span><input id="layer-satellites" type="checkbox" checked class="accent-sky-400" /></label>
+          <label class="flex items-center justify-between cursor-pointer"><span>Ocean &amp; Jet-Stream Flow</span><input id="layer-particles" type="checkbox" checked class="accent-sky-400" /></label>
+          <label class="flex items-center justify-between cursor-pointer"><span>Solar Day/Night Cycle</span><input id="layer-dayNightCycle" type="checkbox" checked class="accent-sky-400" /></label>
+          <label class="flex items-center justify-between cursor-pointer"><span>Orbital Auto-Rotation</span><input id="layer-autoRotate" type="checkbox" checked class="accent-sky-400" /></label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Country Intelligence Drawer -->
+  <aside id="right-drawer" class="fixed top-14 bottom-24 right-3 z-20 w-[calc(100vw-1.5rem)] sm:w-[330px] glass-panel rounded-2xl flex flex-col overflow-hidden">
+    <div class="p-3 border-b border-slate-800/80 space-y-2 bg-slate-950/40">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-mono uppercase tracking-widest text-sky-400">National Intelligence</span>
+        <span id="hud-year" class="text-xs font-mono text-slate-300">2026</span>
+      </div>
+      <input id="country-search" type="text" placeholder="Filter 16 flagship nations..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-800 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400/50" />
+      <div id="country-directory" class="flex flex-wrap gap-1 max-h-24 overflow-y-auto custom-scroll"></div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3">
+      <div>
+        <h2 id="country-name" class="text-base font-semibold text-white">United States</h2>
+        <div id="country-subtitle" class="text-[11px] text-slate-400">North America · New York / Washington · 2026</div>
+        <div id="country-provenance" class="mt-1.5 text-[10px] font-mono leading-snug p-1.5 rounded bg-slate-900/75 border border-slate-800 text-slate-400"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="p-2 rounded-lg bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] text-slate-400">Population</div>
+          <div id="country-pop" class="text-sm font-semibold font-mono text-white tabular-nums">347.3M</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] text-slate-400">Nominal GDP</div>
+          <div id="country-gdp" class="text-sm font-semibold font-mono text-emerald-300 tabular-nums">$32.64T</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] text-slate-400">GDP / Capita</div>
+          <div id="country-gdp-pc" class="text-sm font-semibold font-mono text-slate-100 tabular-nums">$93,982</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] text-slate-400">CO₂ Emissions</div>
+          <div id="country-co2" class="text-sm font-semibold font-mono text-amber-300 tabular-nums">4,904 Mt</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] text-slate-400">Urbanization</div>
+          <div id="country-urban" class="text-sm font-semibold font-mono text-slate-100 tabular-nums">80.2%</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] text-slate-400">Median Age (2026)</div>
+          <div id="country-age" class="text-sm font-semibold font-mono text-slate-100 tabular-nums">38.7 yrs</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] text-slate-400">AI / Tech Score</div>
+          <div id="country-ai" class="text-sm font-semibold font-mono text-purple-300 tabular-nums">94.0 / 100</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/65 border border-slate-800/90">
+          <div class="text-[10px] text-slate-400">Climate Risk</div>
+          <div id="country-risk" class="text-sm font-semibold font-mono text-emerald-300 tabular-nums">18.0 / 100</div>
+        </div>
+      </div>
+
+      <!-- Energy Structure -->
+      <div class="p-2.5 rounded-xl bg-slate-900/65 border border-slate-800/90">
+        <div class="flex justify-between text-[10px] text-slate-400 mb-1.5">
+          <span>Energy Structure</span>
+          <span id="energy-mix-labels" class="font-mono text-slate-300">Ren 24% · Nuc 18% · Fossil 58%</span>
+        </div>
+        <div class="h-2 rounded-full overflow-hidden flex bg-slate-800">
+          <div id="energy-bar-ren" class="bg-emerald-400 h-full transition-all duration-200" style="width:24%"></div>
+          <div id="energy-bar-nuc" class="bg-sky-400 h-full transition-all duration-200" style="width:18%"></div>
+          <div id="energy-bar-fos" class="bg-amber-500/80 h-full transition-all duration-200" style="width:58%"></div>
+        </div>
+      </div>
+
+      <!-- Country Trajectory Chart -->
+      <div class="p-2.5 rounded-xl bg-slate-900/65 border border-slate-800/90">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[10px] uppercase tracking-wider text-slate-400">Simulated Future</span>
+          <select id="country-metric-select" class="bg-slate-950 border border-slate-700/80 rounded px-2 py-0.5 text-[11px] text-slate-200">
+            <option value="gdpT">GDP ($T)</option>
+            <option value="popM">Population (M)</option>
+            <option value="co2Mt">CO₂ (Mt)</option>
+            <option value="renewablePct">Renewables (%)</option>
+            <option value="climateRisk">Climate Risk</option>
+          </select>
+        </div>
+        <div class="relative h-36">
+          <canvas id="country-trend-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Trade Partners -->
+      <div class="p-2.5 rounded-xl bg-slate-900/65 border border-slate-800/90">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Key Trade Partners (Click to Fly)</div>
+        <div id="country-partners" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Interactive Timeline Dock (2026–2100) -->
+  <footer class="fixed bottom-3 left-3 right-3 z-30 flex justify-center pointer-events-none">
+    <div class="pointer-events-auto w-full max-w-4xl glass-panel rounded-2xl px-3 md:px-4 py-2.5 flex flex-col sm:flex-row items-center gap-2.5 md:gap-4">
+      <!-- Playback Controls -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-rewind" type="button" title="Rewind to 2026" class="p-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btn-step-back" type="button" title="Previous Year (←)" class="p-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white transition">
+          <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btn-play-pause" type="button" aria-label="Play simulation" title="Play / Pause (Space)" class="p-2 rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-400 transition shadow-[0_0_16px_rgba(56,189,248,0.45)]">
+          <i data-lucide="play" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-step-fwd" type="button" title="Next Year (→)" class="p-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white transition">
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Year Scrubber -->
+      <div class="flex-1 w-full flex items-center gap-3">
+        <div class="min-w-[82px]">
+          <div id="timeline-year-badge" class="text-lg font-semibold font-mono text-white leading-none tabular-nums">2026</div>
+          <div id="timeline-era-label" class="text-[9px] uppercase tracking-wider text-sky-400 mt-0.5 truncate">Observed Baseline</div>
+        </div>
+        <div class="flex-1 flex flex-col">
+          <input id="timeline-scrubber" type="range" min="2026" max="2100" step="1" value="2026" aria-label="Simulation year" class="w-full" />
+          <div class="flex justify-between text-[9px] font-mono text-slate-500 mt-1">
+            <span>2026</span><span>2040</span><span>2060</span><span>2080</span><span>2100</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Speed Selector -->
+      <div class="flex items-center gap-1 bg-slate-950/60 p-1 rounded-lg border border-slate-800/80">
+        <button type="button" data-speed="1" class="px-2 py-1 rounded text-[10px] font-mono text-slate-400 hover:text-slate-200 border border-transparent">1×</button>
+        <button type="button" data-speed="2" class="px-2 py-1 rounded text-[10px] font-mono bg-sky-500/25 text-sky-200 border border-sky-400/50">2×</button>
+        <button type="button" data-speed="5" class="px-2 py-1 rounded text-[10px] font-mono text-slate-400 hover:text-slate-200 border border-transparent">5×</button>
+        <button type="button" data-speed="10" class="px-2 py-1 rounded text-[10px] font-mono text-slate-400 hover:text-slate-200 border border-transparent">10×</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal: Save / Restore Simulation States -->
+  <div id="modal-save" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white tracking-wide">Save &amp; Restore Simulation States</h3>
+        <button id="btn-close-save" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="flex gap-2">
+        <input id="snapshot-name-input" type="text" placeholder="Snapshot label (e.g. Clean Tech 2065)..." class="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100" />
+        <button id="btn-save-snapshot" type="button" class="px-3.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-semibold hover:bg-sky-400">Save Local</button>
+      </div>
+      <div id="saved-states-list" class="space-y-2"></div>
+      <div class="pt-3 border-t border-slate-800 space-y-2">
+        <div class="text-[11px] text-slate-400">Portable JSON State Export / Import</div>
+        <textarea id="json-io-area" rows="4" placeholder="Click Export to generate JSON, or paste GENESIS JSON here to restore..." class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-200"></textarea>
+        <div class="flex gap-2">
+          <button id="btn-export-json" type="button" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-100">Export &amp; Copy JSON</button>
+          <button id="btn-import-json" type="button" class="flex-1 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30 text-xs">Import JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Methodology & Data Provenance -->
+  <div id="modal-methodology" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl w-full max-w-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white tracking-wide">Simulation Methodology &amp; Data Provenance</h3>
+        <button id="btn-close-methodology" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-3 rounded-xl bg-amber-950/35 border border-amber-500/30 text-xs text-amber-100 leading-relaxed">
+        <strong>Scientific Transparency Notice:</strong> GENESIS anchors its 2026 baseline to public international datasets (IMF WEO, UN WPP, World Bank WDI, NOAA Mauna Loa, Global Carbon Project, Ember, ND-GAIN). All <strong>2027–2100 trajectories</strong> and synthetic composite indices (AI, Tech, Trade, Food/Water, Health, Education, Migration) are <strong>hypothetical system-dynamics simulation outputs</strong>—not empirical forecasts or verified facts.
+      </div>
+      <div id="sources-registry-list" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- INLINE_MODULES_PLACEHOLDER -->
+</body>
+</html>

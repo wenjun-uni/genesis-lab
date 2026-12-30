@@ -1,0 +1,17 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+*.sqlite*
+*.db
+*.pem
+.DS_Store?
+platform/public/data/*.json
+platform/src/data/*.json
+*.tsbuildinfo
