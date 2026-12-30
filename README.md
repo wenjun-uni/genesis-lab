@@ -1,5 +1,9 @@
 # GENESIS Lab · 文明推演实验室
 
+![GENESIS Lab](showcase/cover.svg)
+
+[English](README.en.md) · [架构、开发与路线图](DEVELOPMENT.md) · [自动测试](https://github.com/wenjun-uni/genesis-lab/actions/workflows/checks.yml) · [发布版本](https://github.com/wenjun-uni/genesis-lab/releases)
+
 同一主题的三个独立实现，用于比较原生 JavaScript、单页离线版和 TypeScript 工作台的建模与可视化方式。
 
 ## 选择实现
@@ -35,3 +39,11 @@ npm run dev
 ## 解释结果
 
 各实现的年份、覆盖地区、假设与精度都不同。内置小型示例参数只用于复现实验，不能当作实时指标。统计原表由运行者自行生成。新版方法见[建模说明](standalone/docs/SIMULATION_METHODOLOGY_ZH.md)。模型推演仅用于探索假设。
+
+## 相关项目
+
+[GENESIS](https://github.com/wenjun-uni/genesis-globe) · [Timeline 2030](https://github.com/wenjun-uni/timeline-2030) · [作品目录](https://github.com/wenjun-uni/wenjun-uni)
+
+## 许可范围
+
+本项目的原创代码采用 [MIT 许可](LICENSE)。上游代码、第三方数据、素材和商标分别遵循原有条款。
